@@ -375,7 +375,7 @@ jobs:
           echo "Check the Security tab for detailed findings" >> security-report.md
 
       - name: Upload Security Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: security-report
           path: security-report.md
