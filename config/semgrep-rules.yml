@@ -1,0 +1,96 @@
+rules:
+  - id: hardcoded-secret
+    patterns:
+      - pattern-either:
+          - pattern: password = "..."
+          - pattern: api_key = "..."
+          - pattern: secret = "..."
+          - pattern: token = "..."
+          - pattern: aws_secret_access_key = "..."
+    message: "Potential hardcoded secret detected"
+    languages: [python, javascript, go, java]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A2:2017 - Broken Authentication
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+
+  - id: sql-injection
+    patterns:
+      - pattern-either:
+          - pattern: execute("SELECT * FROM users WHERE id = " + $VAR)
+          - pattern: execute(f"SELECT * FROM users WHERE id = {$VAR}")
+          - pattern: cursor.execute("... " + $VAR + "...")
+    message: "Potential SQL injection vulnerability"
+    languages: [python, javascript, java]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A1:2017 - Injection
+      cwe: "CWE-89: SQL Injection"
+
+  - id: command-injection
+    patterns:
+      - pattern-either:
+          - pattern: os.system($VAR)
+          - pattern: subprocess.call($VAR, shell=True)
+          - pattern: exec($VAR)
+          - pattern: eval($VAR)
+    message: "Potential command injection vulnerability"
+    languages: [python, javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A1:2017 - Injection
+      cwe: "CWE-78: OS Command Injection"
+
+  - id: insecure-deserialization
+    patterns:
+      - pattern: pickle.loads($VAR)
+      - pattern: yaml.load($VAR)
+    message: "Insecure deserialization detected"
+    languages: [python]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A8:2017 - Insecure Deserialization
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+
+  - id: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+          - pattern: DES.new(...)
+    message: "Weak cryptographic algorithm detected"
+    languages: [python]
+    severity: WARNING
+    metadata:
+      category: security
+      owasp: A3:2017 - Sensitive Data Exposure
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+
+  - id: xpath-injection
+    patterns:
+      - pattern: $DOC.xpath("..." + $VAR + "...")
+    message: "Potential XPath injection vulnerability"
+    languages: [python, javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A1:2017 - Injection
+      cwe: "CWE-643: XPath Injection"
+
+  - id: ssrf-vulnerability
+    patterns:
+      - pattern-either:
+          - pattern: requests.get($VAR)
+          - pattern: urllib.request.urlopen($VAR)
+          - pattern: fetch($VAR)
+    message: "Potential Server-Side Request Forgery (SSRF)"
+    languages: [python, javascript]
+    severity: WARNING
+    metadata:
+      category: security
+      owasp: A10:2021 - Server-Side Request Forgery
+      cwe: "CWE-918: Server-Side Request Forgery"

@@ -1,0 +1,32 @@
+{
+  "name": "devsecops-pipeline-template",
+  "version": "1.0.0",
+  "description": "Complete DevSecOps Pipeline Template with Security at Every Stage",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Running tests...\" && exit 0",
+    "security:secrets": "gitleaks detect --source . --verbose --redact",
+    "security:sast": "semgrep --config=auto .",
+    "security:dependencies": "./scripts/security/dependency-check.sh",
+    "security:container": "./scripts/security/container-scan.sh",
+    "security:dast": "./scripts/security/run-dast.sh",
+    "security:all": "npm run security:secrets && npm run security:sast && npm run security:dependencies",
+    "prepare": "command -v pre-commit > /dev/null && pre-commit install || echo 'Pre-commit not installed'"
+  },
+  "keywords": [
+    "devsecops",
+    "security",
+    "kubernetes",
+    "terraform",
+    "ci/cd"
+  ],
+  "author": "DevSecOps Team",
+  "license": "MIT",
+  "devDependencies": {},
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

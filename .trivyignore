@@ -1,0 +1,7 @@
+# Trivy ignore file
+# Add CVE IDs to ignore during scanning (with justification)
+
+# Example: CVE-2023-12345 - False positive in dev dependency
+# CVE-2023-12345
+
+# Format: CVE-ID [# Comment explaining why it's ignored]

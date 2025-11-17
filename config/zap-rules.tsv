@@ -1,0 +1,48 @@
+# OWASP ZAP Custom Rules
+# Format: ID  THRESHOLD  [IGNORE/FAIL]
+
+# High Priority Rules (Fail on detection)
+10021  WARN  FAIL  # Anti-CSRF Tokens Check
+10023  WARN  FAIL  # Information Disclosure - Debug Error Messages
+10024  INFO  FAIL  # Information Disclosure - Sensitive Information in URL
+10025  INFO  FAIL  # Information Disclosure - Sensitive Information in HTTP Referrer Header
+10026  INFO  FAIL  # HTTP Parameter Override
+10027  INFO  FAIL  # Information Disclosure - Suspicious Comments
+10028  INFO  FAIL  # Open Redirect
+10029  WARN  FAIL  # Cookie Poisoning
+10030  WARN  FAIL  # User Controllable Charset
+
+# SQL Injection
+40018  HIGH  FAIL  # SQL Injection
+40019  MEDIUM FAIL # SQL Injection - MySQL
+40020  MEDIUM FAIL # SQL Injection - SQLite
+
+# XSS Vulnerabilities
+40012  HIGH  FAIL  # Cross Site Scripting (Reflected)
+40013  HIGH  FAIL  # Cross Site Scripting (Persistent)
+40014  HIGH  FAIL  # Cross Site Scripting (Persistent) - Prime
+40016  HIGH  FAIL  # Cross Site Scripting (Persistent) - Spider
+40017  HIGH  FAIL  # Cross Site Scripting (Persistent) - JSON
+
+# Command Injection
+90020  HIGH  FAIL  # Remote OS Command Injection
+
+# Path Traversal
+6      HIGH  FAIL   # Path Traversal
+
+# XXE
+90019  HIGH  FAIL  # Server Side Code Injection
+
+# SSRF
+40018  HIGH  FAIL  # Server Side Request Forgery
+
+# Medium Priority (Warn but don't fail)
+10015  MEDIUM WARN # Re-examine Cache-control Directives
+10017  MEDIUM WARN # Cross-Domain JavaScript Source File Inclusion
+10019  MEDIUM WARN # Content-Type Header Missing
+10020  MEDIUM WARN # X-Frame-Options Header Scanner
+
+# Low Priority (Info only)
+10010  LOW   WARN  # Cookie No HttpOnly Flag
+10011  LOW   WARN  # Cookie Without Secure Flag
+10015  LOW   WARN  # Incomplete or No Cache-control and Pragma HTTP Header Set

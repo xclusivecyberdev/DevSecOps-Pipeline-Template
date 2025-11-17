@@ -1,0 +1,18 @@
+# Semgrep ignore patterns
+node_modules/
+vendor/
+.git/
+.venv/
+venv/
+*.min.js
+*.bundle.js
+dist/
+build/
+coverage/
+.terraform/
+*.tfstate
+*.tfstate.backup
+.pytest_cache/
+__pycache__/
+*.pyc
+.DS_Store

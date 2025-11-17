@@ -1,0 +1,13 @@
+# Bandit configuration for Python security scanning
+[bandit]
+exclude_dirs = ['/test', '/tests', '/.venv', '/venv']
+tests = []
+skips = []
+
+# Severity levels: LOW, MEDIUM, HIGH
+# Confidence levels: LOW, MEDIUM, HIGH
+severity = MEDIUM
+confidence = MEDIUM
+
+[bandit.formatters]
+text = {color: true}

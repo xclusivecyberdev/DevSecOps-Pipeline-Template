@@ -1,0 +1,102 @@
+---
+# Kubernetes Security Hardening Playbook
+# Applies security best practices to Kubernetes cluster
+
+- name: Kubernetes Security Hardening
+  hosts: localhost
+  gather_facts: yes
+  vars:
+    namespace: default
+    kubectl_bin: kubectl
+
+  tasks:
+    - name: Create security namespaces
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ item }}"
+            labels:
+              pod-security.kubernetes.io/enforce: restricted
+              pod-security.kubernetes.io/audit: restricted
+              pod-security.kubernetes.io/warn: restricted
+      loop:
+        - security-system
+        - monitoring
+        - logging
+
+    - name: Deploy Pod Security Standards
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ namespace }}"
+            labels:
+              pod-security.kubernetes.io/enforce: baseline
+              pod-security.kubernetes.io/audit: restricted
+              pod-security.kubernetes.io/warn: restricted
+
+    - name: Create Network Policies
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ lookup('file', '../roles/k8s-security/files/network-policies.yml') }}"
+
+    - name: Install Falco for Runtime Security
+      kubernetes.core.helm:
+        name: falco
+        chart_ref: falcosecurity/falco
+        release_namespace: falco-system
+        create_namespace: yes
+        values:
+          driver:
+            kind: ebpf
+          falco:
+            jsonOutput: true
+          tty: true
+
+    - name: Install Kyverno for Policy Management
+      kubernetes.core.helm:
+        name: kyverno
+        chart_ref: kyverno/kyverno
+        release_namespace: kyverno
+        create_namespace: yes
+
+    - name: Deploy Kyverno Policies
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ lookup('file', '../roles/k8s-security/files/kyverno-policies.yml') }}"
+
+    - name: Install Trivy Operator
+      kubernetes.core.helm:
+        name: trivy-operator
+        chart_ref: aqua/trivy-operator
+        release_namespace: trivy-system
+        create_namespace: yes
+
+    - name: Create RBAC Policies
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ lookup('file', '../roles/k8s-security/files/rbac.yml') }}"
+
+    - name: Configure Audit Logging
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: audit-policy
+            namespace: kube-system
+          data:
+            policy.yaml: |
+              apiVersion: audit.k8s.io/v1
+              kind: Policy
+              rules:
+                - level: Metadata
+                  resources:
+                  - group: ""
+                    resources: ["secrets", "configmaps"]

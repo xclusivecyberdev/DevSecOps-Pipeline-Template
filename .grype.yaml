@@ -1,0 +1,34 @@
+# Grype configuration file
+
+# Define what to ignore during scanning
+ignore:
+  # Ignore vulnerabilities by CVE ID
+  # - vulnerability: CVE-2023-12345
+  #   reason: "False positive - not applicable to our use case"
+
+# Match configuration
+match:
+  # Search for app-specific package metadata
+  java:
+    using-cpes: true
+  javascript:
+    using-cpes: false
+  python:
+    using-cpes: true
+
+# Output configuration
+output:
+  # Show suppressed/ignored vulnerabilities
+  show-suppressed: true
+
+# Fail on severity
+fail-on-severity: high
+
+# Check for updates
+check-for-app-update: true
+
+# Database configuration
+db:
+  cache-dir: ".grype/cache"
+  update-url: "https://toolbox-data.anchore.io/grype/databases/listing.json"
+  auto-update: true

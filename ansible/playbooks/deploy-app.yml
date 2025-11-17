@@ -1,0 +1,163 @@
+---
+# Application Deployment Playbook with Security
+# Deploys application to Kubernetes with security configurations
+
+- name: Deploy Application Securely
+  hosts: localhost
+  gather_facts: yes
+  vars:
+    app_name: devsecops-app
+    namespace: production
+    image_tag: latest
+    replicas: 3
+
+  tasks:
+    - name: Ensure namespace exists
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ namespace }}"
+            labels:
+              pod-security.kubernetes.io/enforce: restricted
+              app: "{{ app_name }}"
+
+    - name: Create service account with minimal permissions
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ServiceAccount
+          metadata:
+            name: "{{ app_name }}-sa"
+            namespace: "{{ namespace }}"
+          automountServiceAccountToken: false
+
+    - name: Deploy application
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: "{{ app_name }}"
+            namespace: "{{ namespace }}"
+            labels:
+              app: "{{ app_name }}"
+          spec:
+            replicas: "{{ replicas }}"
+            selector:
+              matchLabels:
+                app: "{{ app_name }}"
+            template:
+              metadata:
+                labels:
+                  app: "{{ app_name }}"
+                annotations:
+                  container.apparmor.security.beta.kubernetes.io/app: runtime/default
+              spec:
+                serviceAccountName: "{{ app_name }}-sa"
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1001
+                  fsGroup: 1001
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: app
+                    image: "ghcr.io/example/{{ app_name }}:{{ image_tag }}"
+                    imagePullPolicy: Always
+                    ports:
+                      - containerPort: 3000
+                        name: http
+                        protocol: TCP
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      runAsNonRoot: true
+                      runAsUser: 1001
+                      capabilities:
+                        drop:
+                          - ALL
+                    resources:
+                      limits:
+                        cpu: 500m
+                        memory: 512Mi
+                      requests:
+                        cpu: 250m
+                        memory: 256Mi
+                    livenessProbe:
+                      httpGet:
+                        path: /health
+                        port: http
+                      initialDelaySeconds: 30
+                      periodSeconds: 10
+                    readinessProbe:
+                      httpGet:
+                        path: /health
+                        port: http
+                      initialDelaySeconds: 5
+                      periodSeconds: 5
+                    volumeMounts:
+                      - name: tmp
+                        mountPath: /tmp
+                volumes:
+                  - name: tmp
+                    emptyDir: {}
+
+    - name: Create service
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: "{{ app_name }}"
+            namespace: "{{ namespace }}"
+          spec:
+            selector:
+              app: "{{ app_name }}"
+            ports:
+              - protocol: TCP
+                port: 80
+                targetPort: http
+
+    - name: Apply network policy
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: networking.k8s.io/v1
+          kind: NetworkPolicy
+          metadata:
+            name: "{{ app_name }}-netpol"
+            namespace: "{{ namespace }}"
+          spec:
+            podSelector:
+              matchLabels:
+                app: "{{ app_name }}"
+            policyTypes:
+              - Ingress
+              - Egress
+            ingress:
+              - from:
+                  - namespaceSelector:
+                      matchLabels:
+                        name: ingress-nginx
+                ports:
+                  - protocol: TCP
+                    port: 3000
+            egress:
+              - to:
+                  - namespaceSelector: {}
+                ports:
+                  - protocol: TCP
+                    port: 443
+              - to:
+                  - namespaceSelector: {}
+                ports:
+                  - protocol: TCP
+                    port: 53
+                  - protocol: UDP
+                    port: 53

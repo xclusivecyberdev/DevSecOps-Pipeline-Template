@@ -1,0 +1,90 @@
+# OWASP ZAP Automation Framework Configuration
+
+---
+env:
+  contexts:
+    - name: "Default Context"
+      urls:
+        - "https://app.example.com"
+      includePaths:
+        - "https://app.example.com/.*"
+      excludePaths:
+        - "https://app.example.com/logout.*"
+        - "https://app.example.com/api/.*delete.*"
+      authentication:
+        method: "form"
+        parameters:
+          loginUrl: "https://app.example.com/login"
+          loginRequestData: "username={%username%}&password={%password%}"
+        verification:
+          method: "response"
+          loggedInRegex: "\\QLogout\\E"
+          loggedOutRegex: "\\QLogin\\E"
+      sessionManagement:
+        method: "cookie"
+      technology:
+        exclude: []
+
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+  vars:
+    username: "testuser"
+    password: "testpass"
+
+jobs:
+  - type: spider
+    parameters:
+      maxDuration: 10
+      maxDepth: 5
+      maxChildren: 10
+    policyDefinition:
+      rules: []
+
+  - type: spiderAjax
+    parameters:
+      maxDuration: 10
+      maxCrawlDepth: 5
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+
+  - type: activeScan
+    parameters:
+      maxRuleDurationInMins: 10
+      maxScanDurationInMins: 30
+      addQueryParam: false
+      defaultPolicy: "Default Policy"
+      delayInMs: 0
+      handleAntiCSRFTokens: true
+      injectPluginIdInHeader: false
+      scanHeadersAllRequests: true
+      threadPerHost: 2
+    policyDefinition:
+      rules:
+        - id: 40012  # XSS (Reflected)
+          threshold: low
+        - id: 40014  # XSS (Persistent)
+          threshold: low
+        - id: 40018  # SQL Injection
+          threshold: low
+        - id: 90020  # Remote Command Injection
+          threshold: low
+
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "/zap/wrk"
+      reportFile: "zap-report.html"
+      reportTitle: "ZAP Security Scan Report"
+      reportDescription: "DAST scan results"
+      displayReport: false
+
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "/zap/wrk"
+      reportFile: "zap-report.json"
