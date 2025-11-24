@@ -2,7 +2,7 @@
 # This is a sample Dockerfile - adapt it to your application needs
 
 # Stage 1: Build Stage
-FROM node:18-alpine AS builder
+FROM node:25-alpine AS builder
 
 # Security: Run as non-root user
 RUN addgroup -g 1001 -S appgroup && \
@@ -25,7 +25,7 @@ COPY --chown=appuser:appgroup . .
 # RUN npm run build
 
 # Stage 2: Runtime Stage
-FROM node:18-alpine AS runtime
+FROM node:25-alpine AS runtime
 
 # Metadata labels
 LABEL maintainer="security@example.com" \
